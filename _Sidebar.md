@@ -48,7 +48,7 @@
 
 [GPU Faiss + NVIDIA cuVS - Overview](GPU-Faiss-with-cuVS)
 
-[GPU Faiss + NVIDIA cuVS - Usage and Performance](Faiss-with-cuVS-usage-and-examples)
+[GPU Faiss + NVIDIA cuVS - Usage and Performance](GPU-Faiss-with-cuVS-usage-and-examples)
 
 ## Advanced topics
 
