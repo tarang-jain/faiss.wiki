@@ -16,21 +16,21 @@ The CAGRA algorithm has two basic steps:
 
 cuVS provides IVF-PQ and NN-Descent strategies for building the initial kNN graph and these can be selected in index params object during index construction. A cuVS CAGRA index can be built through Faiss and serialized to a CPU HNSW index, thereby providing more flexibility while constructing HNSW indexes. More details on this are in the next chapter.
 
-## Improvements over Regular Faiss GPU Indices
+## Improvements over Classic Faiss GPU indexes
 
-* Relaxed parameter settings for GpuIndexIVFPQ:
-  * There are no fixed values of code sizes as long as the number of codes representing a vector is lesser than or equal to the base dimension of the dataset.
-  * GpuIndexIVFPQ indexes with 56 bytes per code or more do not require the use of the float16 IVFPQ mode and the shared memory limitations of regualar GPU indices do not apply.
-  * cuVS allows for the number of bits per code to be in the closed interval [4, 8], whereas regular Faiss GPU indexes only support 8 bits per PQ code.
+* Relaxed parameter settings for `GpuIndexIVFPQ`:
+  * The number of subquantizers representing a vector can be any value less than or equal to the base dimension of the dataset, whereas classic IVF-PQ indexes have fixed values up to 96 subquantizers to choose from.
+  * `GpuIndexIVFPQ` indexes with 64 bytes per code or more do not require the use of the float16 lookup tables for residual distances.
+  * cuVS allows for the number of bits per code to be in the closed interval `[4, 8]`, whereas classic Faiss GPU indexes only support 8 bits per PQ code.
 * The use of RMM allows for automatic temporary memory allocations with pooled memory resources and gives users more control over how memory is allocated.
 * Performance: cuVS indexes are highly optimized with faster index build times.
 * New algorithms such as CAGRA are made available through the integration.
 
 ## Limitations
 
-* Searching multi-GPU indexes is not supported for cuVS indexes through Faiss. In general, building and searching multi-GPU cuVS indexes can be done by installing cuVS directly
-* precomputed tables are not supported for GpuIndexIVFPQ built with cuVS
-* calling reserveVecs on a GpuIndexIVFPQ or GpuIndexIVFFlat is not supported
-* searchPreassigned to find nearest neighbors for IVF indices with pre-assigned centroids is not supported
-* `INDICES_64_BIT` is the only storage option for indices available for cuVS indexes
-* Building from source: Building Faiss from source with cuVS enabled is slower
+* multi-GPU is not supported for cuVS indexes.
+* precomputed tables are not supported for GpuIndexIVFPQ built with cuVS.
+* Pre-allocation using `reserveVecs` on a `GpuIndexIVFPQ` or `GpuIndexIVFFlat` is not supported for cuVS indexes.
+* `searchPreassigned` to find nearest neighbors for IVF indexes with pre-assigned centroids is not supported for cuVS indexes.
+* `indexes_64_BIT` is the only storage option for indexes available for cuVS indexes.
+* Building from source: Building Faiss from source with cuVS enabled is slower.
