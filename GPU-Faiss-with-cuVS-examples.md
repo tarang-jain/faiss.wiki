@@ -1,9 +1,42 @@
 ## Usage
 
-The `use_cuvs=True` flag in GPU index configurations can be used to enable cuVS imeplementations for an index. Note that this flag is automatically set to True for supported index types if `-DFaiss_ENABLE_CUVS=ON` is set while building Faiss from source or with the `faiss-gpu-cuvs` conda package. If `use_cuvs=False`, the classic Faiss GPU implementations are used.
+The `use_cuvs=True` flag in GPU index configurations can be used to enable cuVS imeplementations for an index. Note that this flag is automatically set to True for supported index types if `FAISS_ENABLE_CUVS=ON` is set while building Faiss from source or with the `faiss-gpu-cuvs` conda package. If `use_cuvs=False`, the classic Faiss GPU implementations are used.
 
 ### Building a cuVS GPU index
-The previous section explains the use of RMM to set a dynamic pool memory resource. Setting such an allocator for the device typically yields better search performance than using the default CUDA memory resource. The next step is to set the `use_cuvs` flag to `True` in the index configuration.
+
+#### RMM
+
+cuVS internally uses [Rapids Memory Manager (RMM)](https://github.com/facebookresearch/faiss/blob/master/faiss/gpu/GpuClonerOptions.h) to allow customizing device and host memory allocation patterns. With cuVS enabled, Faiss' GPU resource manager is also configured to use RMM. The following example shows how to construct a best fit pool allocator with an initial size of 1 GiB. The pool uses `rmm::mr::cuda_memory_resource` as its “upstream” resource for pure device allocations.
+
+#### In C++:
+```
+#include <rmm/mr/device/device_memory_resource.hpp>
+#include<rmm/mr/per_device_resource.hpp>
+// Set pool memory resource for the current device with 1 GiB initial pool size. All allocations use the same pool.
+rmm::mr::pool_memory_resource<rmm::mr::device_memory_resource> pool_mr(
+rmm::mr::get_current_device_resource(), 1024 * 1024 * 1024ull);
+rmm::mr::set_current_device_resource(&pool_mr);
+```
+
+#### In Python:
+```
+import rmm
+pool = rmm.mr.PoolMemoryResource(rmm.mr.CudaMemoryResource(),
+                                 initial_pool_size=2 ** 30)
+# Set the RMM resource for the current device
+rmm.mr.set_per_device_resource(pool)
+# Or set the RMM resource for a particular device
+rmm.mr.set_per_device_resource(0, pool)
+```
+
+In a cuVS enabled build, the StandardGpuResources object uses the current RMM device resource set by the user to do device allocations.
+
+Note: RMM's Python interface is not a direct dependency of Faiss and must be installed externally:
+```
+conda install -c rapidsai -c conda-forge rmm
+```
+
+Setting such an allocator for the device typically yields better search performance than using the default CUDA memory resource. The next step is to set the `use_cuvs` flag to `True` in the index configuration.
 
 #### In C++: 
 ```
@@ -22,9 +55,13 @@ co.use_cuvs = True
 index_gpu = faiss.GpuIndexIVFFlat(res, ncols, nlist, faiss.METRIC_L2, co)
 ```
 Once the index has been initialized with this config, all supported operations on the index, such as `add` and `search` can be done using regular GPU Faiss function calls. They are internally applied to the underlying cuVS index.
+```
+index_gpu.add(xb)
+D, I = index.search(xq, k)
+```
 
-### Cloning a CPU index:
-A similar flag exists for optionally creating a cuVS index while cloning a Faiss CPU index.
+### Cloning a CPU index
+The same `use_cuvs` flag exists for cloning a CPU index to a cuVS index.
 #### In C++:
 ```
 faiss::gpu::GpuClonerOptions co;
