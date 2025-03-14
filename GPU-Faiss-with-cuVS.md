@@ -2,9 +2,9 @@
 
 [cuVS](https://github.com/rapidsai/cuvs) contains state-of-the-art implementations of several algorithms for running approximate nearest neighbors and clustering on the GPU. The primary goal of cuVS is to simplify the use of GPUs for vector similarity search and clustering. cuVS is built on top of the [RAPIDS RAFT](https://github.com/rapidsai/raft) library of high performance machine learning primitives.
 
-## Implemented indexes
+## Implemented Indexes
 
-The GPU indexes - ```GpuIndexFlat```, ```GpuIndexIVFFlat``` and ```GpuIndexIVFPQ``` can use cuVS implementations. In addition, the graph-based [CAGRA](https://arxiv.org/pdf/2308.15136) index has been added to Faiss for faster search at high recall levels through the ```GpuIndexCagra``` index type.
+cuVS has been integrated into Faiss, so that users have the ability to choose between classic and cuVS implementations for the supported algorithms. The GPU indexes - ```GpuIndexFlat```, ```GpuIndexIVFFlat``` and ```GpuIndexIVFPQ``` can use cuVS implementations. In addition, the graph-based [CAGRA](https://arxiv.org/pdf/2308.15136) index has been added to Faiss for faster search at high recall levels through the ```GpuIndexCagra``` index type.
 
 ### CAGRA
 
@@ -14,7 +14,7 @@ The CAGRA algorithm has two basic steps:
 1. Construct a kNN graph
 2. Prune redundant routes from the kNN graph.
 
-cuVS provides IVF-PQ and NN-Descent strategies for building the initial kNN graph and these can be selected in index params object during index construction. A cuVS CAGRA index can be built through Faiss and serialized to a CPU HNSW index, thereby providing more flexibility while constructing HNSW indexes. More details on this are in the next chapter.
+cuVS provides IVF-PQ and NN-Descent strategies for building the initial kNN graph and these can be selected in index params object during index construction. A cuVS CAGRA index can be built through Faiss and serialized to a CPU HNSW index, thereby benefitting users with faster GPU graph build for HNSW indexes. More details on this are in the next chapter.
 
 ## Improvements over Classic Faiss GPU indexes
 
